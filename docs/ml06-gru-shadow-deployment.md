@@ -20,7 +20,7 @@ MQTT rekomendasi dan LED existing tidak disentuh pada tahap ini.
 
 Checkpoint `ml/pipeline/train.py` berisi `state_dict`, `profile`, `lookback`, `horizon`, `hidden`, `layers`, serta scaler MinMax. Seluruh field itu dibaca langsung dari checkpoint saat inferensi. Model yang tersedia pada hasil tuning: masing-masing `co2_only` dan `multivariate` untuk `esp32_gd525` serta `esp32_gd525_02`.
 
-**Catatan fitur:** Jika ESP32 pertama belum menghasilkan suhu/RH yang valid, model multivariat tidak dapat menerima 60 baris fitur lengkap. Layanan otomatis memilih checkpoint CO₂-only **untuk perangkat yang sama**. Saat semua fitur tersedia, prioritas kembali ke multivariat.
+**Kebijakan pemilihan model (RMSE validasi, bukan RMSE test):** `esp32_gd525` memprioritaskan `multivariate` (52,54 ppm dibanding `co2_only` 56,98 ppm), tetapi memakai `co2_only` jika suhu/RH/PIR tidak lengkap atau model multivariat tidak tersedia. `esp32_gd525_02` memprioritaskan `co2_only` (8,27 ppm dibanding `multivariate` 9,84 ppm), dengan `multivariate` sebagai fallback hanya jika model CO₂-only tidak tersedia atau fitur CO₂-only tidak valid dan semua fitur multivariat memenuhi syarat. Prioritas ini ditentukan sebelum menjalankan pengujian operasional, tidak dipilih berdasarkan metrik test. Keputusan ini berlaku pada checkpoint eksperimen saat ini dan perlu dikaji ulang jika model dilatih ulang pada dataset baru.
 
 ## Tahap A — Push kode dari Windows
 
