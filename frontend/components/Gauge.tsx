@@ -29,7 +29,7 @@ export default function Gauge({ current, predicted }: { current: number; predict
       <h2 className="text-base font-semibold">Konsentrasi CO₂ sekarang</h2>
 
       <svg viewBox="0 0 320 200" className="mx-auto mt-2 w-full max-w-md" role="img"
-        aria-label={`CO₂ saat ini ${fmt(current)} ppm, prediksi 15 menit lagi ${fmt(predicted)} ppm`}>
+        aria-label={`CO₂ saat ini ${fmt(current)} ppm, prediksi backend 15 menit lagi ${fmt(predicted)} ppm`}>
         {BANDS.map((b, i) => (
           <path key={b.from} d={arc(b.from + (i ? 6 : 0), b.to - (i < 3 ? 6 : 0))}
             fill="none" stroke={b.color} strokeWidth={14} strokeLinecap="round" opacity={0.9} />
@@ -56,7 +56,7 @@ export default function Gauge({ current, predicted }: { current: number; predict
         </span>
         <span className="inline-flex items-center gap-2 text-muted">
           <span className="size-3 rounded-full border-[3px]" style={{ borderColor: predLevel.color }} />
-          Prediksi 15 menit lagi: <strong className="text-ink">{fmt(predicted)} ppm</strong>
+          Prediksi backend t+15 (bukan GRU): <strong className="text-ink">{fmt(predicted)} ppm</strong>
         </span>
       </div>
     </section>

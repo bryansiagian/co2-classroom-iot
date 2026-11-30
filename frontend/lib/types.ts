@@ -26,3 +26,21 @@ export type Dashboard = {
   recommendation: Recommendation;
   events: DashboardEvent[]; // terbaru di indeks 0
 };
+/** Hasil shadow inference GRU, satu titik t+15 per perangkat dan origin. */
+export type GruPrediction = {
+  room_id: string;
+  device_id: string;
+  origin_ts: string;
+  target_ts: string;
+  co2_ppm: number;
+  profile: "co2_only" | "multivariate";
+  model: string;
+  checkpoint_sha256: string;
+  lookback_minutes: number;
+  horizon_minutes: number;
+  last_observed_co2_ts: string;
+  written_at: string;
+  // Field berikut hanya ditambahkan endpoint /api/gru/latest.
+  last_observed_age_s?: number;
+  stale?: boolean;
+};
