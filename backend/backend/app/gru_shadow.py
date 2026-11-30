@@ -21,6 +21,13 @@ FEATURES = {
 }
 RANGES = {"co2_ppm": (350.0, 5000.0), "temp_in_c": (-10.0, 60.0), "hum_in_pct": (0.0, 100.0)}
 
+# Dipilih dari RMSE validasi tiap perangkat (bukan hasil test).
+# Fallback hanya dipakai saat model/fitur prioritas tidak tersedia.
+PROFILE_PRIORITY = {
+    "esp32_gd525": ("multivariate", "co2_only"),
+    "esp32_gd525_02": ("co2_only", "multivariate"),
+}
+
 
 def utc(value: str | datetime) -> datetime:
     out = datetime.fromisoformat(value.replace("Z", "+00:00")) if isinstance(value, str) else value
@@ -244,7 +251,7 @@ class ShadowService:
         # Jangan gunakan model jika tidak ada CO2 terukur pada 2 menit terakhir.
         if not any(x["co2_observed"] for x in grid[-2:]):
             return None, "no_recent_measured_co2"
-        for profile in ("multivariate", "co2_only"):
+        for profile in PROFILE_PRIORITY.get(device_id, ("multivariate", "co2_only")):
             model = self.models[device_id].get(profile)
             if model is None:
                 continue

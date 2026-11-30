@@ -101,9 +101,9 @@ def test_separate_devices_fallback_and_horizon(tmp_path):
     first = result[0]["prediction"]
     second = result[1]["prediction"]
     assert first["profile"] == "co2_only"  # DHT22 pertama tidak tersedia
-    assert second["profile"] == "multivariate"
+    assert second["profile"] == "co2_only"  # RMSE validasi terendah di device 2
     assert first["predicted_co2_ppm"] == pytest.approx(500.0, abs=0.0001)
-    assert second["predicted_co2_ppm"] == pytest.approx(600.0, abs=0.0001)
+    assert second["predicted_co2_ppm"] == pytest.approx(500.0, abs=0.0001)
     assert first["origin_ts"] == "2026-11-29T09:05:00Z"
     assert first["target_ts"] == "2026-11-29T09:20:00Z"
     assert second["origin_ts"] == first["origin_ts"]
@@ -121,7 +121,7 @@ def test_write_only_shadow_table_idempotent(tmp_path):
         assert len(rows) == 2
         assert [r[0] for r in rows] == ["esp32_gd525", "esp32_gd525_02"]
         assert rows[0][1] == "co2_only"
-        assert rows[1][1] == "multivariate"
+        assert rows[1][1] == "co2_only"
         assert conn.execute("SELECT COUNT(*) FROM sensor_reading").fetchone()[0] == 66 * 6 * 2
 
 
@@ -141,3 +141,28 @@ def test_invalid_checkpoint_rejected(tmp_path):
     torch.save(data, path)
     with pytest.raises(ValueError, match="bukan GRU-single-t15"):
         CheckpointPredictor(path)
+
+
+def test_device1_multivariate_priority_when_dht_recovers(tmp_path):
+    service, db = make_service(tmp_path)
+    with sqlite3.connect(db) as conn:
+        conn.execute("""UPDATE sensor_reading
+                        SET temp_in_c=25.0, hum_in_pct=70.0, faults='[]'
+                        WHERE device_id='esp32_gd525'""")
+    result = service.run_once(BASE + timedelta(minutes=66), write=False)
+    assert [entry["status"] for entry in result] == ["ok", "ok"]
+    assert result[0]["prediction"]["profile"] == "multivariate"
+    assert result[0]["prediction"]["predicted_co2_ppm"] == pytest.approx(600.0, abs=0.0001)
+    assert result[1]["prediction"]["profile"] == "co2_only"
+
+
+def test_device2_falls_back_when_co2_only_checkpoint_missing(tmp_path):
+    service, db = make_service(tmp_path)
+    path = service.models_dir / "esp32_gd525_02" / "models" / "co2_only" / "checkpoint.pt"
+    path.unlink()
+    # Instansiasi ulang wajib agar model yang hilang tidak tetap ada di cache.
+    service = ShadowService(db, service.models_dir)
+    result = service.run_once(BASE + timedelta(minutes=66), write=False)
+    assert result[1]["status"] == "ok"
+    assert result[1]["prediction"]["profile"] == "multivariate"
+    assert result[1]["prediction"]["predicted_co2_ppm"] == pytest.approx(600.0, abs=0.0001)
