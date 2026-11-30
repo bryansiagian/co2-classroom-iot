@@ -33,3 +33,8 @@ backups/*.db-*
 
 # Development preprocessing outputs
 /ml/data/processed/development/
+
+# GD525 real data, hasil eksperimen, dan checkpoint (jangan commit)
+/ml/data/processed/gd525/
+/ml/models/gd525/
+/ml/reports/gd525/
