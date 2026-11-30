@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import Settings, settings as default_settings
 from .dashboard import build_dashboard
+from .gru_api import history_gru_predictions, latest_gru_predictions
 from .db import Database
 from .ingest import Pipeline
 from .mqtt_client import MqttBridge
@@ -82,6 +83,26 @@ def create_app(settings: Settings = default_settings, db: Database | None = None
                WHERE room_id=? AND created_at>=? AND created_at<=? ORDER BY created_at, horizon_min LIMIT ?""",
             (settings.room_id, from_, to, limit))
         return [dict(r) for r in rows]
+
+    @app.get("/api/gru/latest")
+    def gru_latest():
+        return latest_gru_predictions(
+            app.state.db, settings.room_id, utcnow(), settings.stale_after_s
+        )
+
+    @app.get("/api/gru/predictions")
+    def gru_predictions(
+        from_: str = Query(alias="from"),
+        to: str = Query(),
+        device_id: str | None = Query(default=None, max_length=128),
+        limit: int = Query(500, ge=1, le=5000),
+    ):
+        _validate_range(from_, to)
+        if iso_to_ms(from_) > iso_to_ms(to):
+            raise HTTPException(422, "Parameter from tidak boleh setelah to")
+        return history_gru_predictions(
+            app.state.db, settings.room_id, from_, to, device_id, limit
+        )
 
     return app
 
