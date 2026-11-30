@@ -38,3 +38,6 @@ backups/*.db-*
 /ml/data/processed/gd525/
 /ml/models/gd525/
 /ml/reports/gd525/
+
+# Raw MQTT sensor captures
+mqtt_v43_capture.jsonl
