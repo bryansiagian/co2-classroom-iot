@@ -23,7 +23,7 @@ export default function RecommendationCard({ rec }: { rec: Recommendation }) {
       <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-ink/80">{rec.reason}</p>
       <div className="mt-auto flex items-center gap-2 pt-6 text-sm text-ink/70">
         <span className="size-3 rounded-full" style={{ background: v.color }} />
-        LED di ruangan menyala {v.led.toLowerCase()}
+        LED GRU belum diaktifkan; rekomendasi berasal dari prediktor operasional
       </div>
     </section>
   );

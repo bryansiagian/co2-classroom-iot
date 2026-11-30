@@ -9,6 +9,7 @@ import Gauge from "./Gauge";
 import RecommendationCard from "./RecommendationCard";
 import StatTile from "./StatTile";
 import CO2Chart from "./CO2Chart";
+import GRUSection from "./GRUSection";
 import EventList from "./EventList";
 
 const REFRESH_MS = 5000;
@@ -37,7 +38,7 @@ export default function Dashboard() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Udara kelas GD 525</h1>
-          <p className="mt-1 text-muted">Prediksi CO₂ 15 menit ke depan dengan model GRU</p>
+          <p className="mt-1 text-muted">Pemantauan CO₂ dan perbandingan prediksi GRU dengan baseline</p>
         </div>
         <div className="flex items-center gap-3 text-sm text-muted">
           <span className="inline-flex items-center gap-2 rounded-full bg-paper px-3 py-1.5">
@@ -73,6 +74,8 @@ export default function Dashboard() {
             <StatTile icon={DoorOpen} label="Okupansi" value={data.current.occupied ? "Ada orang" : "Kosong"}
               hint="Terdeteksi sensor PIR" />
           </div>
+
+          <GRUSection />
 
           <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
             <CO2Chart history={data.history} forecast={data.forecast} />

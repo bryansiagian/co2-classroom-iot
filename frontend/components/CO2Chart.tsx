@@ -34,7 +34,7 @@ export default function CO2Chart({ history, forecast }: { history: Point[]; fore
   return (
     <section className="rounded-3xl bg-paper p-6 shadow-[0_1px_0_var(--color-line)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">Riwayat dan prediksi CO₂</h2>
+        <h2 className="text-base font-semibold">Riwayat CO₂ dan prediksi operasional</h2>
         <div className="inline-flex rounded-full bg-fog p-1" role="group" aria-label="Rentang waktu">
           {RANGES.map((r) => (
             <button key={r.minutes} type="button" onClick={() => setRange(r.minutes)}
@@ -69,7 +69,7 @@ export default function CO2Chart({ history, forecast }: { history: Point[]; fore
               label={{ value: "Sekarang", position: "insideTopRight", fontSize: 11, fill: "#587377" }} />
             <Tooltip
               labelFormatter={(l) => fmtTime(Number(l))}
-              formatter={(v, name) => [`${fmt(Number(v))} ppm`, name === "actual" ? "Terukur" : "Prediksi GRU"]}
+              formatter={(v, name) => [`${fmt(Number(v))} ppm`, name === "actual" ? "Terukur" : "Prediksi backend"]}
               contentStyle={{ borderRadius: 12, border: "1px solid var(--color-line)", fontSize: 13 }}
             />
             <Area dataKey="actual" type="monotone" stroke="#12282b" strokeWidth={2} fill="url(#co2fill)"
@@ -83,7 +83,7 @@ export default function CO2Chart({ history, forecast }: { history: Point[]; fore
       <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
         <span className="inline-flex items-center gap-2"><span className="h-0.5 w-5 bg-ink" /> Terukur (sensor)</span>
         <span className="inline-flex items-center gap-2">
-          <span className="w-5 border-t-2 border-dashed border-high" /> Prediksi 15 menit ke depan
+          <span className="w-5 border-t-2 border-dashed border-high" /> Prediksi backend (bukan GRU)
         </span>
       </div>
     </section>
