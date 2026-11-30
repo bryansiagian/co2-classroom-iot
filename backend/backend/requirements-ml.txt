@@ -1,0 +1,3 @@
+# Instal sesuai sistem backend; untuk inferensi ML-06 CPU.
+# PyTorch dapat diinstal terpisah jika server sudah memiliki versi kompatibel.
+torch>=2.2,<3
