@@ -1,101 +1,73 @@
-# Roadmap Pengembangan dan Status Tugas Akhir
+# Roadmap Pengembangan TA CO₂ GD 525 — Data Engineering dan Machine Learning
 
-**Diperbarui:** 4 November 2026. Status berdasarkan pengujian yang dilaporkan pada sesi pengembangan; belum merupakan hasil evaluasi ilmiah final.
+**Revisi rencana:** 29 November 2026. Status di bawah memisahkan bukti lapangan, kode yang telah ada di GitHub, dan implementasi patch yang belum diterapkan. Perubahan ini tidak mengklaim hasil eksperimen yang belum diuji.
 
-## Tujuan akhir
+## Kontrak penelitian yang disepakati
 
-Menghasilkan sistem berbasis IoT yang membaca kondisi ruang GD525, memprediksi CO₂ pada horizon 15 menit menggunakan GRU, serta menyampaikan rekomendasi ventilasi proaktif melalui dashboard dan indikator perangkat. Pengumpulan data nyata ditargetkan minimal 4 minggu, dengan dataset analisis interval 1 menit.
+- Perangkat: `esp32_gd525` dan `esp32_gd525_02`; **jangan campur rata-rata dua sensor** sebelum dilakukan pengujian kesesuaian/kalibrasi.
+- Ruangan: GD 525. Perangkat pertama terpasang 9 November 2026; kedua terpasang 27 November 2026. Tanggal/jam awal data penelitian ditetapkan dari catatan pemasangan dan stabilisasi (bukan dari record paling awal).
+- Raw data disimpan oleh backend dalam SQLite; model membaca **snapshot read-only**. Timestamp acuan `received_at` UTC.
+- MQTT sekitar 10 detik per pesan; data model berinterval 1 menit; agregasi CO₂/suhu/RH = mean, PIR = max.
+- Profil: `co2_only` dan `multivariate` (CO₂, suhu, kelembapan, PIR) dibuat **per device**.
+- Minimal 5 dari 6 pengamatan valid per menit (parameter pengembangan, bukan standar sensor).
+- Split kronologis **70/15/15 sebelum pengisian**. Pengisian fitur hilang terbatas 5 menit menggunakan **forward-fill kausal** per split dan per device. **Label CO₂ tidak pernah diisi**.
+- Target utama hanya satu keluaran: **CO₂ pada t+15 menit**; lookback 15, 30, 60 menit.
+- Normalisasi Min-Max di-fit pada train saja. Val untuk memilih model, test hanya untuk pelaporan akhir.
+- E0 persistence, E1 GRU univariat, E2 GRU multivariat. Evaluasi pada timestamp target yang identik: MAE, RMSE, R².
+- Rekomendasi dinilai pada threshold utama 1000 ppm, sensitivitas 800 dan 1500 ppm; lead time episode membutuhkan kejadian positif nyata.
 
-## Tahap dan status
+## Milestone A — Kestabilan IoT dan akuisisi
 
-| Tahap | Status | Bukti/keterangan |
-|---|---|---|
-| 1. Integrasi ESP32 + sensor | **Diuji** | MH-Z19C, DHT22, PIR; firmware V4.1 menerbitkan payload |
-| 2. MQTT TLS | **Diuji** | ESP32 → Mosquitto H200 port 8883; `mosquitto_sub` menerima data |
-| 3. Backend FastAPI dan ingest | **Diuji** | Backend H200 subscribe, memvalidasi dan menyimpan data |
-| 4. Baseline prediksi & rekomendasi | **Diuji pada pipeline** | Persistence menghasilkan 15 horizon dan rekomendasi per sampel |
-| 5. systemd backend | **Diuji** | Service `co2class-backend` enabled/active |
-| 6. Backup SQLite | **Diuji di host yang sama** | Manual backup berhasil; timer harian dijadwalkan |
-| 7. Audit kualitas data | **Audit awal lulus sementara** | 359 baris: 0 null/duplikat; 379 baris periode stabil: 8–12 detik seluruhnya |
-| 8. Pengumpulan nyata ≥4 minggu | **Belum divalidasi/dinyatakan dimulai resmi** | Perlu kesiapan perangkat, jam, kestabilan dan backup |
-| 9. Dataset 1 menit | **Script dan test diuji (development)** | 456 baris → 78 menit, 73 usable, 2 unit test OK; belum dataset resmi |
-| 10. GRU vs baseline | **Belum selesai** | Training, tuning, validasi dan test kronologis |
-| 11. Dashboard Next.js | **Integrasi akhir belum diverifikasi** | API, tren, prediksi, rekomendasi |
-| 12. LED proaktif di ESP32 | **Belum diverifikasi end-to-end** | Subscription rekomendasi, status LED dan pengujian |
-| 13. Evaluasi & laporan TA | **Berjalan/direncanakan** | MAE, RMSE, R² dan evaluasi rekomendasi |
+- [x] Dua ESP32 mengirim data ke MQTT Mosquitto H200 dan SQLite; telah diamati 359 record/perangkat dalam satu jam (27 Nov 2026).
+- [x] Identitas perangkat terpisah dalam data.
+- [ ] Perbaiki DHT22 perangkat pertama; perangkat kedua tercatat berfungsi saat pengujian.
+- [ ] Uji kesesuaian dua MH-Z19C karena selisih rata-rata CO₂ pada ruang kosong sekitar 164 ppm dalam pengamatan 15 menit.
+- [ ] Lengkapi catatan pemasangan, stabilisasi, downtime, dan backup off-server.
+- [ ] Selesaikan pengumpulan data resmi >= 4 minggu.
 
-## Milestone A — Stabilkan pengumpulan data
+## Milestone B / DE — Dataset nyata dan kualitas data
 
-**Output:** sumber data nyata dengan timestamp andal dan prosedur pemantauan.
+- [x] Audit dan resampling development tersedia pada `ml/preprocessing/` di branch data engineering.
+- [x] Pembentukan window dan dua profil sudah tersedia dalam kode pengembangan.
+- [ ] **DE-08** Terapkan satu pipeline resmi terpisah per device, dengan filter awal instalasi dan snapshot read-only.
+- [ ] **DE-09** Terapkan split 70/15/15 dan causal-fill <=5 menit pada fitur tanpa mengubah label CO₂.
+- [ ] **DE-10** Jalankan pengujian, audit provenance dan hasil akhir untuk kedua device. Bukukan tabel missing values dan grafik.
+- [ ] **DE-11** Bekukan dataset eksperimen akhir beserta batas tanggal, versi kode, dan checksum.
 
-- [x] ESP32 kirim data sensor ke broker MQTT TLS.
-- [x] Backend H200 dapat menerima data dan terus berjalan via systemd.
-- [x] Backup terjadwal di host sama.
-- [ ] Selesaikan clock ESP32; firmware V4.1 menggunakan fallback waktu kompilasi jika NTP gagal.
-- [ ] Audit kestabilan 24–72 jam dan pengujian setelah restart.
-- [ ] Siapkan backup off-server, retensi, dan restore test.
-- [ ] Catat provenance, metadata kelas, posisi alat, dan jadwal.
-- [ ] Tentukan titik awal pengambilan data resmi 4 minggu.
+## Milestone C / ML — GRU t+15
 
-## Milestone B — Dataset dan baseline
+- [x] E0 dan implementasi GRU telah tersedia di repo (berbeda antar dua pipeline).
+- [ ] **ML-04** Tetapkan satu kontrak E0/E1/E2: tepat t+15, input fitur dan scaler train-only.
+- [ ] **ML-05** Jalankan eksperimen lookback 15/30/60 dan variasi hyperparameter, gunakan validation RMSE untuk pemilihan.
+- [ ] **ML-06** Jalankan evaluasi akhir pada timestamp test identik: MAE, RMSE, R², grafik aktual vs prediksi.
+- [ ] **ML-07** Evaluasi threshold 800/1000/1500, precision/recall/F1 dan lead time dengan mempertimbangkan ketercukupan episode.
+- [ ] **ML-08** Lakukan pengulangan seed dan dokumentasikan stabilitas hasil; jangan mengklaim LSTM jika tidak dieksperimenkan.
 
-**Output:** data mentah terarsip dan dataset 1 menit tervalidasi.
+## Milestone D — Integrasi dan rekomendasi
 
-- [x] Jalankan audit awal data development; otomasi audit harian belum ada.
-- [x] Pemeriksaan awal interval, duplikasi, missing dan rentang telah dijalankan; audit berkelanjutan belum ada.
-- [x] Implementasikan dan uji `ml/preprocessing/resample_sensor_data.py` untuk development.
-- [ ] Pisahkan train/validation/test secara kronologis.
-- [ ] Hitung baseline persistence pada test set terpisah.
-
-## Milestone C — GRU dan rekomendasi
-
-**Output:** model terlatih dan hasil perbandingan yang dapat direproduksi.
-
-- [ ] Tetapkan panjang lookback dan fitur input.
-- [ ] Pelatihan/tuning GRU hanya memakai rentang train/validation.
-- [ ] Evaluasi MAE, RMSE, R² dan hasil prediksi t+15.
-- [ ] Bandingkan GRU terhadap baseline persistence.
-- [ ] Evaluasi crossing threshold, precision/recall/F1 dan lead time.
-- [ ] Pertimbangkan hysteresis dan risiko false alarm.
-- [ ] Catat versi model, data split, seed dan konfigurasi eksperimen.
-
-## Milestone D — Integrasi aplikasi
-
-**Output:** rekomendasi dapat dilihat dan diuji ujung ke ujung.
-
-- [ ] API menyajikan status data terbaru, histori, prediksi, rekomendasi dan indikator stale.
-- [ ] Dashboard Next.js memvisualisasikan hasil dengan benar.
-- [ ] ESP32 menerima pesan rekomendasi dan mengendalikan LED sesuai keputusan.
-- [ ] Uji kondisi MQTT terputus, restart, sensor error, dan data stale.
-- [ ] Uji kelayakan sistem dalam skenario kelas tanpa kendali ventilasi otomatis.
+- [ ] Muat GRU terpilih dan scaler yang sama ke backend (saat ini `GRUPredictor` placeholder); **jangan** deploy output eksperimen development sebagai hasil akhir.
+- [ ] Pastikan inference hanya memakai data lampau, grid 1 menit, tidak mengambil data masa depan.
+- [ ] Uji end-to-end sensor -> MQTT -> SQLite -> GRU -> rekomendasi -> dashboard/LED, termasuk stale/sensor fault.
 
 ## Milestone E — Dokumentasi dan serah-terima
 
-- [x] Konfigurasi systemd dan script backup dicatat dalam repository.
-- [ ] Panduan instalasi, troubleshooting dan restore diuji oleh anggota tim lain.
-- [ ] Dokumentasikan diagram, pemetaan pin dan aturan keputusan.
-- [ ] Siapkan tabel/plot hasil eksperimen dan pembahasan batasan penelitian.
-- [ ] Audit keamanan repository (secret, token, kunci, file database).
+- [ ] Isi Bab IV dengan foto fisik, data hasil audit, tabel eksperimen, grafik, dan batasan yang benar-benar diamati.
+- [ ] Sinkronkan rumusan Bab III: forward-fill kausal untuk fitur (bukan interpolasi dua arah), target t+15, dan scaler Min-Max.
+- [ ] Lakukan code review, test unit, pemeriksaan .gitignore, dan PR dari branch ML menuju `main`.
 
-## Prioritas pekerjaan berikutnya
+## Strategi branch
 
-1. **Pertahankan audit berkelanjutan** database H200; audit awal development sudah berhasil.
-2. **Perbaiki ketahanan deployment**: clock ESP32, monitoring kehilangan data dan backup off-server.
-3. **Tetapkan awal periode resmi** pengumpulan data, sekaligus metadata lapangan.
-4. **Bangun sliding window kontinu dan baseline**, melanjutkan script agregasi 1 menit yang sudah diuji.
-5. **Integrasikan model, dashboard dan LED**, lalu evaluasi end-to-end.
+1. Buat branch baru `feat/gd525-unified-de-ml` **dari `main` terbaru**; jangan force-merge branch yang telah divergen.
+2. **Canonical experiment path yang diusulkan:** `ml/pipeline/prepare.py` -> `ml/pipeline/train.py`.
+3. Pertahankan `bryan/data-ml-engineering` sebagai arsip implementasi/test lama; cherry-pick commit terpilih hanya setelah perbandingan kode, jangan buang pekerjaan teman.
+4. File lama `ml/src/*` dan `ml/training/*` jangan dihapus terlebih dahulu; dokumentasikan sebagai pipeline legacy/development. Setelah verifikasi selesai barulah deprecate melalui PR terpisah.
+5. Semua data sensor dan model hasil pelatihan disimpan di direktori yang di-ignore Git, bukan di repository publik.
 
-## Bukti teknis pengujian singkat
+## Verifikasi penerimaan
 
-- Backend di laptop pernah menghasilkan **87 sensor, 1.305 prediksi, 87 rekomendasi**.
-- Backend H200 menghasilkan **4 sensor, 60 prediksi, 4 rekomendasi** saat uji awal.
-- Setelah aktif melalui systemd, uji 30 detik menunjukkan kenaikan **+3 sensor, +45 prediksi, +3 rekomendasi**.
-- Backup SQLite H200 diuji secara manual dan sebagai service one-shot dengan `status=0/SUCCESS`.
-
-Angka di atas hanya bukti fungsi pipeline pada tahap pengembangan, **bukan** ukuran akurasi model atau hasil data 4 minggu.
-
-## Dokumen terkait
-
-[README](../README.md) · [Arsitektur](architecture.md) · [Deployment](deployment-h200.md) · [Data collection](data-collection.md)
-
-[Kontrak data](data-contract.md) · [Keputusan dan risiko](decisions-and-risks.md)
+- `python -m unittest discover -s ml/pipeline -p 'test_*.py' -v` lulus.
+- Per-device report tidak mencampur nilai dua sensor.
+- Tidak ada label CO₂ sintetis; gap >5 menit tidak terisi.
+- Batas split identik pada kedua profil; model dipilih dari validation.
+- Tabel E0/E1/E2 memiliki timestamp target test sama dan horizon tepat 15 menit.
+- Hasil riil minimal empat minggu dan pengujian integrasi direkam sebelum status TA dinyatakan final.
