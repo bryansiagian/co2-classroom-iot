@@ -128,7 +128,7 @@ class MinMax:
 
 def train_one(train_windows: list[dict], val_windows: list[dict], scaler: MinMax,
               hidden: int, layers: int, epochs: int, patience: int, batch: int,
-              learning_rate: float, seed: int, device: str):
+              learning_rate: float, seed: int, device: str, *, initial_state: dict | None = None):
     import numpy as np
     import torch
     from torch import nn
@@ -160,6 +160,8 @@ def train_one(train_windows: list[dict], val_windows: list[dict], scaler: MinMax
         return torch.from_numpy(x), torch.from_numpy(y)
 
     net = GRU().to(device)
+    if initial_state is not None:
+        net.load_state_dict(initial_state)
     Xtr, Ytr = tensorize(train_windows)
     Xval, _ = tensorize(val_windows)
     Xval = Xval.to(device)
