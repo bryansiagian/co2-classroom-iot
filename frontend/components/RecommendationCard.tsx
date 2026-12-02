@@ -7,7 +7,7 @@ const VIEW = {
   flush: { title: "Buka jendela dan pintu", led: "Merah", color: "var(--color-high)", bg: "#f6d9d1" },
 } as const;
 
-export default function RecommendationCard({ rec }: { rec: Recommendation }) {
+export default function RecommendationCard({ rec, simulated }: { rec: Recommendation; simulated: boolean }) {
   const v = VIEW[rec.action];
   return (
     <section className="flex flex-col rounded-3xl p-6" style={{ background: v.bg }}>
@@ -23,7 +23,7 @@ export default function RecommendationCard({ rec }: { rec: Recommendation }) {
       <p className="mt-3 max-w-prose text-[15px] leading-relaxed text-ink/80">{rec.reason}</p>
       <div className="mt-auto flex items-center gap-2 pt-6 text-sm text-ink/70">
         <span className="size-3 rounded-full" style={{ background: v.color }} />
-        LED GRU belum diaktifkan; rekomendasi berasal dari prediktor operasional
+        Sumber rekomendasi: {simulated ? "simulasi" : "prediktor operasional backend"}
       </div>
     </section>
   );
