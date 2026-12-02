@@ -204,8 +204,15 @@ def evaluate_events(rows: list[dict], observed: dict, model: str,
 
     Metrik event tidak boleh dicampur dengan confusion matrix t+15.
     """
+    warnings, _ = eligible_warning_origins(rows, observed, model, threshold)
+    return summarize_event_warnings(warnings, observed, model, threshold, horizon)
+
+
+def summarize_event_warnings(warnings: dict[datetime, bool], observed: dict, model: str,
+                             threshold: float, horizon: int) -> tuple[dict, list[dict], list[dict]]:
+    """Score active and inactive warnings on known issue times, with gaps excluded."""
     starts, unknown = observed_crossings(observed, threshold)
-    warnings, eligible_origins = eligible_warning_origins(rows, observed, model, threshold)
+    eligible_origins = warnings.keys()
     events = []
     detected_leads = []
     excluded = 0
