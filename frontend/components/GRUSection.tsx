@@ -2,55 +2,39 @@
 
 import { useEffect, useState } from "react";
 import { Activity, Clock3, Radio } from "lucide-react";
-import { getGruHistory, getGruLatest, isLive } from "@/lib/api";
+import { getGruHistory, isLive } from "@/lib/api";
+import { formatGruProfile, GRU_DEVICES, GRU_REFRESH_MS } from "@/lib/gru";
 import { fmt, fmtTime } from "@/lib/status";
 import type { GruPrediction } from "@/lib/types";
 import GruHistoryChart from "./GruHistoryChart";
 
-const REFRESH_MS = 60_000;
-const DEVICES = [
-  { id: "esp32_gd525", name: "ESP32 pertama" },
-  { id: "esp32_gd525_02", name: "ESP32 kedua" },
-] as const;
-
-const errorMessage = (reason: unknown) =>
-  reason instanceof Error ? reason.message : "Gagal menghubungi API GRU";
-
-export default function GRUSection() {
-  const [latest, setLatest] = useState<GruPrediction[]>([]);
+export default function GRUSection({ latest, latestError, loading }: {
+  latest: GruPrediction[];
+  latestError: string | null;
+  loading: boolean;
+}) {
   const [history, setHistory] = useState<GruPrediction[]>([]);
-  const [latestError, setLatestError] = useState<string | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!isLive) return;
     let alive = true;
 
     async function refresh() {
-      // Dua request independen: riwayat gagal tidak menyembunyikan kartu terbaru.
-      const [head, rows] = await Promise.allSettled([getGruLatest(), getGruHistory()]);
-      if (!alive) return;
-
-      if (head.status === "fulfilled") {
-        setLatest(head.value);
-        setLatestError(null);
-      } else {
-        setLatest([]);
-        setLatestError(errorMessage(head.reason));
-      }
-
-      if (rows.status === "fulfilled") {
-        setHistory(rows.value);
+      try {
+        const rows = await getGruHistory();
+        if (!alive) return;
+        setHistory(rows);
         setHistoryError(null);
-      } else {
+      } catch (reason) {
+        if (!alive) return;
         setHistory([]);
-        setHistoryError(errorMessage(rows.reason));
+        setHistoryError(reason instanceof Error ? reason.message : "Gagal menghubungi API GRU");
       }
-      setLoading(false);
     }
 
     void refresh();
-    const timer = window.setInterval(() => void refresh(), REFRESH_MS);
+    const timer = window.setInterval(() => void refresh(), GRU_REFRESH_MS);
     return () => {
       alive = false;
       window.clearInterval(timer);
@@ -92,7 +76,7 @@ export default function GRUSection() {
       )}
 
       <div className="mt-5 grid gap-3 md:grid-cols-2" aria-live="polite">
-        {DEVICES.map((device) => {
+        {GRU_DEVICES.map((device) => {
           const prediction = isLive && !latestError
             ? latest.find((item) => item.device_id === device.id)
             : undefined;
@@ -121,7 +105,7 @@ export default function GRUSection() {
                   <Clock3 className="size-3.5" aria-hidden />
                   Target {prediction ? `${fmtTime(Date.parse(prediction.target_ts))} WIB` : "—"}
                 </span>
-                <span>{prediction ? (prediction.profile === "co2_only" ? "GRU CO₂-only" : "GRU multivariat") : "Model belum tersedia"}</span>
+                <span>{prediction ? formatGruProfile(prediction.profile) : "Model belum tersedia"}</span>
               </div>
               {prediction && (
                 <p className="mt-3 text-xs text-muted">

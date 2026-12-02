@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { LEVEL_META, fmt, levelFor } from "@/lib/status";
 
 const CX = 160, CY = 170, R = 130, MIN = 400, MAX = 2000;
@@ -17,19 +18,26 @@ const BANDS = [
   { from: 1500, to: 2000, color: "var(--color-critical)" },
 ];
 
-export default function Gauge({ current, predicted }: { current: number; predicted: number }) {
+export default function Gauge({ current, simulatedPrediction, children }: {
+  current: number;
+  simulatedPrediction?: number;
+  children?: ReactNode;
+}) {
   const level = levelFor(current);
   const meta = LEVEL_META[level];
-  const predLevel = LEVEL_META[levelFor(predicted)];
   const cur = pt(current);
-  const prd = pt(predicted);
+  const simulation = simulatedPrediction === undefined ? null : {
+    point: pt(simulatedPrediction),
+    color: LEVEL_META[levelFor(simulatedPrediction)].color,
+    label: `Prediksi simulasi t+15 ${fmt(simulatedPrediction)} ppm`,
+  };
 
   return (
     <section className="rounded-3xl bg-paper p-6 shadow-[0_1px_0_var(--color-line)]">
       <h2 className="text-base font-semibold">Konsentrasi CO₂ sekarang</h2>
 
       <svg viewBox="0 0 320 200" className="mx-auto mt-2 w-full max-w-md" role="img"
-        aria-label={`CO₂ saat ini ${fmt(current)} ppm, prediksi backend 15 menit lagi ${fmt(predicted)} ppm`}>
+        aria-label={[`CO₂ saat ini ${fmt(current)} ppm`, simulation?.label].filter(Boolean).join(", ")}>
         {BANDS.map((b, i) => (
           <path key={b.from} d={arc(b.from + (i ? 6 : 0), b.to - (i < 3 ? 6 : 0))}
             fill="none" stroke={b.color} strokeWidth={14} strokeLinecap="round" opacity={0.9} />
@@ -41,7 +49,10 @@ export default function Gauge({ current, predicted }: { current: number; predict
               textAnchor="middle" dominantBaseline="middle">{fmt(v)}</text>
           );
         })}
-        <circle cx={prd.x} cy={prd.y} r={7} fill="var(--color-paper)" stroke={predLevel.color} strokeWidth={3} />
+        {simulation && (
+          <circle cx={simulation.point.x} cy={simulation.point.y} r={7} fill="var(--color-paper)"
+            stroke={simulation.color} strokeWidth={3} />
+        )}
         <circle cx={cur.x} cy={cur.y} r={8} fill="var(--color-ink)" stroke="var(--color-paper)" strokeWidth={3} />
         <text x={CX} y={148} textAnchor="middle" fontSize="58" fontWeight="700" fill="var(--color-ink)">
           {fmt(current)}
@@ -54,11 +65,14 @@ export default function Gauge({ current, predicted }: { current: number; predict
           <span className="size-2.5 rounded-full" style={{ background: meta.color }} />
           {meta.label}
         </span>
-        <span className="inline-flex items-center gap-2 text-muted">
-          <span className="size-3 rounded-full border-[3px]" style={{ borderColor: predLevel.color }} />
-          Prediksi backend t+15 (bukan GRU): <strong className="text-ink">{fmt(predicted)} ppm</strong>
-        </span>
+        {simulation && (
+          <span className="inline-flex items-center gap-2 text-muted">
+            <span className="size-3 rounded-full border-[3px]" style={{ borderColor: simulation.color }} />
+            {simulation.label}
+          </span>
+        )}
       </div>
+      {children}
     </section>
   );
 }

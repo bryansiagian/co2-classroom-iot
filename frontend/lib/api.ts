@@ -14,9 +14,9 @@ export async function getDashboard(): Promise<Dashboard> {
   return res.json();
 }
 // GRU hanya tersedia jika API live dikonfigurasi; jangan mengarang data simulasi GRU.
-export async function getGruLatest(): Promise<GruPrediction[]> {
+export async function getGruLatest(signal?: AbortSignal): Promise<GruPrediction[]> {
   if (!API) return [];
-  const res = await fetch(`${API}/api/gru/latest`, { cache: "no-store" });
+  const res = await fetch(`${API}/api/gru/latest`, { cache: "no-store", signal });
   if (!res.ok) throw new Error(`API GRU terbaru mengembalikan status ${res.status}`);
   return (await res.json()) as GruPrediction[];
 }
