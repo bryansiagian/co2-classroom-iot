@@ -8,6 +8,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from audit_shared_period import DEVICES, audit
 from prepare import export, prepare_profile
 from train import load_rows, metrics, windows, MinMax
 
@@ -90,6 +91,42 @@ class TestGD525Pipeline(unittest.TestCase):
         data = metrics([100, 110], [100, 100])
         self.assertEqual(data["MAE_ppm"], 5)
         self.assertEqual(data["RMSE_ppm"], (50 ** .5))
+
+    def test_shared_period_aligns_splits_and_excludes_imputed_targets(self):
+        start = datetime(2026, 11, 27, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as folder:
+            db = Path(folder) / "snapshot.db"
+            out = Path(folder) / "audit"
+            with closing(sqlite3.connect(db)) as conn:
+                conn.execute("""CREATE TABLE sensor_reading (
+                    id INTEGER PRIMARY KEY, room_id TEXT, device_id TEXT, received_at TEXT,
+                    co2_ppm INTEGER, temp_in_c REAL, hum_in_pct REAL, pir INTEGER,
+                    quality_flags TEXT, faults TEXT)""")
+                for device, minutes in zip(DEVICES, (range(641), range(60, 601))):
+                    conn.executemany("""INSERT INTO sensor_reading(room_id, device_id, received_at,
+                        co2_ppm, temp_in_c, hum_in_pct, pir, quality_flags, faults)
+                        VALUES ('gd525', ?, ?, ?, ?, 70, 1, '[]', '[]')""", (
+                        (device, (start + timedelta(minutes=minute, seconds=second)).isoformat(),
+                         1100 if device == DEVICES[0] and minute >= 596 else 650,
+                         None if device == DEVICES[0] else 25)
+                        for minute in minutes if not (device == DEVICES[1] and minute == 595)
+                        for second in range(0, 60, 10)
+                    ))
+                conn.commit()
+
+            report = audit(db, out, None, None)
+            self.assertEqual(report["start_utc"], "2026-11-27T01:01:00Z")
+            self.assertEqual(report["end_exclusive_utc"], "2026-11-27T10:00:00Z")
+            first, second = (report["devices"][device] for device in DEVICES)
+            a, b = (device["profiles"]["co2_only"] for device in (first, second))
+            self.assertEqual(a["split_boundaries"], b["split_boundaries"])
+            self.assertEqual(first["test_1000_ppm"]["crossings"], 1)
+            self.assertEqual(second["test_1000_ppm"]["crossings"], 0)
+            self.assertEqual(report["shared_test"]["co2_only"]["targets"], 6)
+            self.assertEqual(report["shared_test"]["multivariate"]["targets"], 0)
+            with (out / "shared_test_targets_co2_only.csv").open(newline="") as fp:
+                timestamps = [row["target_ts_utc"] for row in csv.DictReader(fp)]
+            self.assertNotIn("2026-11-27T09:55:00Z", timestamps)
 
 
 if __name__ == "__main__":
