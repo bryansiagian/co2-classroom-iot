@@ -186,6 +186,15 @@ def prepare_profile(grid: list[dict], profile: str, max_fill: int = 5) -> tuple[
     return output, stat
 
 
+def write_minutes(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as fp:
+        writer = csv.DictWriter(fp, FIELDS)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({name: "" if row.get(name) is None else row[name] for name in FIELDS})
+
+
 def export(db: Path, out: Path, room: str, device: str, start: datetime,
            end: datetime | None, expected: int = 6, minimum: int = 5,
            max_fill: int = 5) -> dict:
@@ -206,13 +215,7 @@ def export(db: Path, out: Path, room: str, device: str, start: datetime,
     }
     for profile in ("co2_only", "multivariate"):
         rows, stats = prepare_profile(grid, profile, max_fill)
-        folder = out / profile
-        folder.mkdir(parents=True, exist_ok=True)
-        with (folder / "minutes.csv").open("w", newline="", encoding="utf-8") as fp:
-            writer = csv.DictWriter(fp, FIELDS)
-            writer.writeheader()
-            for row in rows:
-                writer.writerow({name: "" if row.get(name) is None else row[name] for name in FIELDS})
+        write_minutes(out / profile / "minutes.csv", rows)
         manifest["profiles"][profile] = stats
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return manifest
