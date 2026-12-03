@@ -17,7 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INPUT = REPO_ROOT / 'ml/data/processed/development/all_minutes.csv'
 DEFAULT_OUTPUT = REPO_ROOT / 'ml/data/processed/development/windows'
 FEATURES = ('co2_ppm', 'temp_in_c', 'hum_in_pct', 'pir')
-PROFILE_FEATURES = {'multivariate': FEATURES, 'co2_only': ('co2_ppm',)}
+PROFILE_FEATURES = {'multivariate': FEATURES, 'co2_only': ('co2_ppm',), 'co2_pir': ('co2_ppm', 'pir')}
 INDEX_FIELDS = ('window_id', 'input_start_utc', 'input_end_utc', 'target_utc', 'target_co2_ppm')
 
 
@@ -57,7 +57,7 @@ def load_minutes(path: Path, profile: str = 'multivariate') -> list[dict]:
                     raise ValueError(f'Baris {number}: fitur usable invalid: {exc}') from exc
                 if not all(math.isfinite(x) for x in features):
                     raise ValueError(f'Baris {number}: fitur usable non-finite')
-                if profile == 'multivariate' and features[3] not in (0, 1):
+                if 'pir' in features_to_use and features[features_to_use.index('pir')] not in (0, 1):
                     raise ValueError(f'Baris {number}: PIR bukan 0/1')
             result.append({'ts': ts, 'usable': usable, 'x': features, 'feature_order': features_to_use})
     for prev, curr in zip(result, result[1:]):

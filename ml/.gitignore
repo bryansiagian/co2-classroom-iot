@@ -1,11 +1,29 @@
+
+# Real IoT database
+data/real_db/
+data/real/
+data/processed/real/
+*.db
+
+# Python environment and cache
 .venv/
 __pycache__/
 *.pyc
+
+# Ignore generated datasets
 data/demo/*
 data/real/*
 data/processed/*
+
+# Ignore trained models
 models/demo/*
 models/real/*
+
+# Ignore reports
 reports/*
+
+# Keep placeholder files
 !**/.gitkeep
 !data/demo/sample_head.csv
+
+models/transfer/
