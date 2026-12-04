@@ -34,7 +34,7 @@ export default function Gauge({ current, simulatedPrediction, children }: {
 
   return (
     <section className="rounded-3xl bg-paper p-6 shadow-[0_1px_0_var(--color-line)]">
-      <h2 className="text-base font-semibold">Konsentrasi CO₂ sekarang</h2>
+      <h2 className="text-lg font-semibold">Konsentrasi CO₂ sekarang</h2>
 
       <svg viewBox="0 0 320 200" className="mx-auto mt-2 w-full max-w-md" role="img"
         aria-label={[`CO₂ saat ini ${fmt(current)} ppm`, simulation?.label].filter(Boolean).join(", ")}>
@@ -45,7 +45,7 @@ export default function Gauge({ current, simulatedPrediction, children }: {
         {[800, 1000, 1500].map((v) => {
           const p = pt(v, R + 20);
           return (
-            <text key={v} x={p.x} y={p.y} fontSize="11" fill="var(--color-muted)"
+            <text key={v} x={p.x} y={p.y} fontSize="13" fontWeight="600" fill="var(--color-muted)"
               textAnchor="middle" dominantBaseline="middle">{fmt(v)}</text>
           );
         })}
@@ -57,12 +57,13 @@ export default function Gauge({ current, simulatedPrediction, children }: {
         <text x={CX} y={148} textAnchor="middle" fontSize="58" fontWeight="700" fill="var(--color-ink)">
           {fmt(current)}
         </text>
-        <text x={CX} y={172} textAnchor="middle" fontSize="14" fill="var(--color-muted)">ppm</text>
+        <text x={CX} y={172} textAnchor="middle" fontSize="16" fill="var(--color-muted)">ppm</text>
       </svg>
 
-      <div className="mt-1 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
-        <span className="inline-flex items-center gap-2 font-medium" style={{ color: meta.color }}>
-          <span className="size-2.5 rounded-full" style={{ background: meta.color }} />
+      <div className="mt-1 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-base">
+        <span className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-lg font-semibold text-ink"
+          style={{ background: `color-mix(in srgb, ${meta.color} 18%, white)`, border: `2px solid ${meta.color}` }}>
+          <span className="size-3 rounded-full" style={{ background: meta.color }} />
           {meta.label}
         </span>
         {simulation && (
