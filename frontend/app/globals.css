@@ -4,7 +4,7 @@
   --color-fog: #eaf0ee;
   --color-paper: #f9fbfa;
   --color-ink: #12282b;
-  --color-muted: #587377;
+  --color-muted: #3f5a5e;
   --color-line: #cfdcd8;
   --color-good: #2e8b6a;
   --color-watch: #c98a12;
@@ -19,11 +19,21 @@
 body {
   background: var(--color-fog);
   color: var(--color-ink);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
 
 @keyframes live-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
 }
 
 .live-dot {
@@ -31,5 +41,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .live-dot { animation: none; }
+  .live-dot {
+    animation: none;
+  }
 }
