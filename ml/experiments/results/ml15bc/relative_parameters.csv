@@ -1,0 +1,3 @@
+device,baseline_p10_ppm,event_p75_ppm,event_delta_ppm,slope_minutes,pir_recent_minutes
+esp32_gd525,470.5,590.8333333333334,120.33333333333337,5,5
+esp32_gd525_02,438.6,607.4166666666667,168.81666666666672,5,5

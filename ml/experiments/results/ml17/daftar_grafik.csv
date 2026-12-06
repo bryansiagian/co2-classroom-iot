@@ -1,0 +1,18 @@
+﻿file,judul,catatan
+01_riwayat,Riwayat konsentrasi CO₂ di ruang GD 525,Data terukur per menit. Celah menunjukkan data yang tidak tersedia. Garis putus-putus menandai 800 ppm.
+02_distribusi,Distribusi konsentrasi CO₂ terukur,Lebar interval 20 ppm. Persentase dihitung terhadap jumlah menit terukur masing-masing perangkat.
+03_kelengkapan,Kelengkapan pengamatan CO₂ per hari,Penyebut mengikuti menit dalam periode audit. Tanggal 27 November dan 4 Desember hanya mencakup sebagian hari.
+04_lookback,Pemilihan panjang jendela masukan,"RMSE validasi minimum dari 10 konfigurasi per jendela, seed 42. Skala vertikal berbeda antarperangkat."
+05_random_search,Pencarian acak hiperparameter GRU,RMSE validasi dalam ppm. Warna lebih terang menunjukkan galat lebih rendah dalam panel yang sama.
+06_pelatihan,Perkembangan pelatihan GRU CO₂ saja,Panjang kurva mengikuti penghentian dini setiap seed. Dua jenis galat menggunakan skala yang berbeda.
+07_prediksi,CO₂ terukur dan prediksi 15 menit ke depan,Sumbu waktu mengikuti target uji pada 3–4 Desember. GRU merupakan rata-rata prediksi lima seed pada 1.308 waktu target.
+08_seed,Variasi RMSE pengujian pada lima seed,Garis putus-putus menunjukkan persistence. Setiap seed diuji pada 1.308 target yang sama.
+09_fitur,Perbandingan fitur GRU pada 707 target bersama,"Rerata ± SD lima seed. Multivariat mencakup CO₂, suhu, RH, dan PIR. Suhu dan RH ESP32 pertama menggunakan
+rata-rata ESP32 kedua dari jam sebelumnya. Hasil ini khusus untuk subset ML-14B."
+10_transfer,Transfer model ke ESP32 kedua,RMSE pengujian pada 1.308 target. Titik GRU menunjukkan rerata lima seed dan garis horizontal menunjukkan ±1 SD.
+11_relatif,Perubahan CO₂ terhadap baseline dan laju kenaikan,Bagian uji pada 3–4 Desember. Nilai negatif menunjukkan konsentrasi di bawah baseline atau tren menurun.
+12_peringatan,Kinerja peringatan per menit pada data uji,GRU menggunakan rata-rata lima prediksi. PIR menjadi syarat tambahan untuk memberi peringatan pada varian + PIR.
+13_kejadian,Deteksi kejadian dan waktu peringatan awal,Hanya kejadian dengan 15 kesempatan peringatan lengkap. Median dihitung dari kejadian terdeteksi tiap metode.
+14_jadwal_co2,Rata-rata CO₂ menurut jadwal ruangan,Statistik menggunakan menit dengan pembacaan valid. Ruangan di luar jadwal belum tentu kosong.
+15_jadwal_pir,Aktivitas PIR menurut jadwal ruangan,Statistik menggunakan menit dengan pembacaan valid. Ruangan di luar jadwal belum tentu kosong.
+16_mahasiswa,Rata-rata CO₂ menurut jumlah mahasiswa terdaftar,Durasi terjadwal berbeda antarkelompok. Jumlah mahasiswa terdaftar merupakan estimasi dan kehadiran aktual tidak diukur.

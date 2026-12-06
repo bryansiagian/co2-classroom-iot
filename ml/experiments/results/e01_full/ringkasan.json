@@ -1,0 +1,37 @@
+{
+  "snapshot": "~/gd525-experiments/audit_semhas_20261205_152547_836451/snapshot.db",
+  "start_wib": "2026-11-09T17:58:00+07:00",
+  "end_exclusive_wib": "2026-12-05T15:25:00+07:00",
+  "selected": {
+    "lookback": 60,
+    "config_id": 7,
+    "train_targets": 25655,
+    "val_targets": 5519,
+    "val_RMSE_ppm": 32.21088738665731,
+    "best_epoch": 18
+  },
+  "config": [
+    16,
+    2,
+    32,
+    0.001,
+    0.2
+  ],
+  "test_targets": 5266,
+  "actual_test_ge_1000": 0,
+  "E0_persistence": {
+    "MAE_ppm": 25.747964027996307,
+    "RMSE_ppm": 52.784039501279764,
+    "R2": 0.6092431905187747
+  },
+  "E1_mean": {
+    "MAE_ppm": 26.297898938270322,
+    "RMSE_ppm": 50.417601104249954,
+    "R2": 0.6434949093203084
+  },
+  "E1_sd_sample": {
+    "MAE_ppm": 0.4178956607162875,
+    "RMSE_ppm": 0.022859478054715204,
+    "R2": 0.00032331864237196715
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "git_commit": "37e3a13bf881012feb8c9dde419b2621ba0cd1b9",
+  "profile": "co2_only",
+  "lookbacks": [
+    15,
+    30,
+    60
+  ],
+  "horizon": 15,
+  "hidden": 32,
+  "layers": 1,
+  "epochs": 100,
+  "patience": 10,
+  "batch": 64,
+  "learning_rate": 0.001,
+  "seed": 42,
+  "device": "cuda",
+  "torch": "2.15.0+cu132",
+  "gpu": "NVIDIA H200 MIG 1g.18gb",
+  "shared_val": 1354,
+  "shared_test": 1308
+}
