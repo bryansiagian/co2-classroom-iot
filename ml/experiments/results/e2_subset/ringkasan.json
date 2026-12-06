@@ -1,0 +1,68 @@
+{
+  "snapshot": "~/gd525-experiments/audit_semhas_20261205_152547_836451/snapshot.db",
+  "start_wib": "2026-11-09T17:58:00+07:00",
+  "end_exclusive_wib": "2026-11-24T00:00:00+07:00",
+  "val_targets": 3004,
+  "test_targets": 2801,
+  "E0": {
+    "MAE_ppm": 17.581375699155064,
+    "RMSE_ppm": 36.161068517864386,
+    "R2": 0.68806980655705
+  },
+  "E1": {
+    "selected": {
+      "model": "E1",
+      "lookback": 30,
+      "config_id": 8,
+      "train_targets": 14214,
+      "val_targets": 3004,
+      "val_RMSE_ppm": 36.35931068783093,
+      "best_epoch": 20
+    },
+    "config": [
+      64,
+      2,
+      64,
+      0.001,
+      0.2
+    ],
+    "mean": {
+      "MAE_ppm": 21.100093368085485,
+      "RMSE_ppm": 36.11333247483228,
+      "R2": 0.6887390083613816
+    },
+    "sample_sd": {
+      "MAE_ppm": 2.384858939889955,
+      "RMSE_ppm": 0.8977578103699438,
+      "R2": 0.01556304994717268
+    }
+  },
+  "E2": {
+    "selected": {
+      "model": "E2",
+      "lookback": 60,
+      "config_id": 4,
+      "train_targets": 14124,
+      "val_targets": 3004,
+      "val_RMSE_ppm": 31.94754254454329,
+      "best_epoch": 26
+    },
+    "config": [
+      32,
+      1,
+      32,
+      0.001,
+      0.0
+    ],
+    "mean": {
+      "MAE_ppm": 19.048774977212112,
+      "RMSE_ppm": 35.19015324713265,
+      "R2": 0.7044309837018807
+    },
+    "sample_sd": {
+      "MAE_ppm": 1.7946534073795224,
+      "RMSE_ppm": 0.9282596143631074,
+      "R2": 0.015546856781527745
+    }
+  }
+}
