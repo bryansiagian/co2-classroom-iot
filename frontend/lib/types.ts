@@ -25,6 +25,7 @@ export type Dashboard = {
   forecast: Point[]; // t+1 .. t+15 menit
   recommendation: Recommendation;
   events: DashboardEvent[]; // terbaru di indeks 0
+  deviceReadings?: Partial<Record<string, DeviceReading>>;
 };
 /** Hasil shadow inference GRU, satu titik t+15 per perangkat dan origin. */
 export type GruPrediction = {
@@ -43,4 +44,12 @@ export type GruPrediction = {
   // Field berikut hanya ditambahkan endpoint /api/gru/latest.
   last_observed_age_s?: number;
   stale?: boolean;
+};
+
+export type DeviceReading = {
+  t: number;
+  co2: number | null;
+  tempIn: number | null;
+  humIn: number | null;
+  motion: boolean | null;
 };

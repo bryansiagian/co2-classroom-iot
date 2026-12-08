@@ -71,6 +71,28 @@ def _events(history: list[dict], s: Settings) -> list[dict]:
             events.append({"t": t, "text": "CO₂ turun cepat, ventilasi diduga dibuka", "level": "good"})
     return list(reversed(events))[:5]
 
+def _device_readings(db: Database, room_id: str) -> dict:
+    readings = {}
+    for device_id in ("esp32_gd525", "esp32_gd525_02"):
+        rows = db.query(
+            """SELECT ts_utc, co2_ppm, temp_in_c, hum_in_pct, pir
+               FROM sensor_reading
+               WHERE room_id = ? AND device_id = ?
+                 AND COALESCE(quality_flags, '') NOT LIKE '%suspect%'
+               ORDER BY ts_utc DESC, id DESC
+               LIMIT 1""",
+            (room_id, device_id),
+        )
+        if rows:
+            row = rows[0]
+            readings[device_id] = {
+                "t": iso_to_ms(row["ts_utc"]),
+                "co2": row["co2_ppm"],
+                "tempIn": row["temp_in_c"],
+                "humIn": row["hum_in_pct"],
+                "motion": None if row["pir"] is None else bool(row["pir"]),
+            }
+    return readings
 
 def build_dashboard(db: Database, s: Settings, predictor: Predictor, room_id: str) -> dict | None:
     history = _history(db, room_id)
@@ -109,6 +131,7 @@ def build_dashboard(db: Database, s: Settings, predictor: Predictor, room_id: st
             "minutes": rec.minutes,
             "reason": reason_for(rec.action, rec.peak, rec.at15, s.th_high),
         },
+        "deviceReadings": _device_readings(db, room_id),
         "events": _events(history[-360:], s),
     }
 

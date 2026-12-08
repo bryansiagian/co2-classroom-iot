@@ -15,7 +15,10 @@ import EventList from "./EventList";
 
 const REFRESH_MS = 5000;
 
-type LatestGru = { predictions: GruPrediction[]; error: string | null };
+type LatestGru = {
+  predictions: GruPrediction[];
+  error: string | null;
+};
 
 export default function Dashboard() {
   const [data, setData] = useState<Data | null>(null);
@@ -26,26 +29,29 @@ export default function Dashboard() {
   useEffect(() => {
     let alive = true;
 
-    const load = async () => {
+    async function load() {
       try {
-        const d = await getDashboard();
+        const dashboard = await getDashboard();
+
         if (alive) {
-          setData(d);
+          setData(dashboard);
           setError(null);
         }
-      } catch (e) {
+      } catch (reason) {
         if (alive) {
-          setError(e instanceof Error ? e.message : "Gagal memuat data");
+          setError(
+            reason instanceof Error ? reason.message : "Gagal memuat data",
+          );
         }
       }
-    };
+    }
 
-    load();
-    const id = setInterval(load, REFRESH_MS);
+    void load();
+    const timer = window.setInterval(() => void load(), REFRESH_MS);
 
     return () => {
       alive = false;
-      clearInterval(id);
+      window.clearInterval(timer);
     };
   }, []);
 
@@ -57,14 +63,19 @@ export default function Dashboard() {
     async function refresh() {
       try {
         const predictions = await getGruLatest(AbortSignal.timeout(10_000));
+
         if (alive) {
           setLatestGru({ predictions, error: null });
         }
       } catch (reason) {
-        const message =
-          reason instanceof Error ? reason.message : "Gagal menghubungi API GRU";
         if (alive) {
-          setLatestGru({ predictions: [], error: message });
+          setLatestGru({
+            predictions: [],
+            error:
+              reason instanceof Error
+                ? reason.message
+                : "Gagal menghubungi API GRU",
+          });
         }
       }
     }
@@ -87,12 +98,17 @@ export default function Dashboard() {
       item.stale === false &&
       item.horizon_minutes === 15 &&
       Number.isFinite(item.co2_ppm) &&
-      Number.isFinite(Date.parse(item.target_ts))
+      Number.isFinite(Date.parse(item.target_ts)),
   );
 
-  const cur = data?.current;
-  const hasTemp = cur ? Number.isFinite(cur.tempIn) : false;
-  const hasHum = cur ? Number.isFinite(cur.humIn) : false;
+  const selectedDevice = GRU_DEVICES.find((device) => device.id === deviceId);
+  const reading = data?.deviceReadings?.[deviceId];
+
+  // Mode langsung memakai data perangkat terpilih. Mode simulasi memakai data contoh.
+  const co2 = isLive ? reading?.co2 : data?.current.co2;
+  const temperature = isLive ? reading?.tempIn : data?.current.tempIn;
+  const humidity = isLive ? reading?.humIn : data?.current.humIn;
+  const motion = isLive ? reading?.motion : data?.current.occupied;
   const stale = data ? Date.now() - data.updatedAt > 60_000 : false;
 
   return (
@@ -102,12 +118,14 @@ export default function Dashboard() {
           <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-ink text-paper">
             <Wind className="size-7" strokeWidth={2.2} aria-hidden />
           </span>
+
           <div>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
               Udara kelas GD 525
             </h1>
             <p className="mt-1 text-base text-muted">
-              Pemantauan CO₂ dan perbandingan prediksi GRU dengan baseline
+              Pembacaan sensor per perangkat, prediksi GRU, dan rekomendasi
+              ventilasi ruang
             </p>
           </div>
         </div>
@@ -115,115 +133,167 @@ export default function Dashboard() {
         <div className="flex flex-wrap items-center gap-3 text-base text-muted">
           <span className="inline-flex items-center gap-2 rounded-full bg-paper px-4 py-2 font-medium text-ink ring-1 ring-line/60">
             <span
-              className={`size-2.5 rounded-full ${error ? "bg-high" : "bg-good live-dot"
-                }`}
+              className={`size-2.5 rounded-full ${
+                error ? "bg-high" : "bg-good live-dot"
+              }`}
             />
             {error ? "Terputus" : isLive ? "Data langsung" : "Data simulasi"}
           </span>
+
           {data && <span>Diperbarui {fmtTime(data.updatedAt)} WIB</span>}
         </div>
       </header>
 
       {error && (
         <p role="alert" className="mt-5 rounded-2xl bg-[#f6d9d1] p-4 text-base">
-          {error}. Periksa apakah backend berjalan dan NEXT_PUBLIC_API_URL benar.
+          {error}. Periksa apakah backend berjalan dan NEXT_PUBLIC_API_URL
+          benar.
         </p>
       )}
 
       {!error && stale && (
-        <p role="status" className="mt-5 rounded-2xl bg-[#fbeccb] p-4 text-base">
-          Data terakhir diperbarui lebih dari 1 menit lalu. Nilai yang tampil
-          mungkin sudah tidak terkini.
+        <p
+          role="status"
+          className="mt-5 rounded-2xl bg-[#fbeccb] p-4 text-base"
+        >
+          Data ruang terakhir diperbarui lebih dari 1 menit lalu. Nilai yang
+          tampil mungkin sudah tidak terkini.
         </p>
       )}
 
       {!data ? (
-        <p className="mt-16 text-center text-lg text-muted">Memuat data sensor…</p>
+        <p className="mt-16 text-center text-lg text-muted">
+          Memuat data sensor…
+        </p>
       ) : (
         <div className="mt-8 space-y-6">
           <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
             <Gauge
               current={data.current.co2}
-              simulatedPrediction={isLive ? undefined : data.forecast.at(-1)?.co2}
+              simulatedPrediction={
+                isLive ? undefined : data.forecast.at(-1)?.co2
+              }
             >
-              {isLive && (
-                <div className="mt-6 border-t border-line pt-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="text-lg font-semibold">Prediksi GRU t+15</h3>
-
-                    <label className="flex items-center gap-2 text-base text-muted">
-                      Perangkat
-                      <select
-                        value={deviceId}
-                        onChange={(event) => setDeviceId(event.target.value)}
-                        className="min-h-10 rounded-xl border border-line bg-white px-3 py-1.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-ink"
-                      >
-                        {GRU_DEVICES.map((device) => (
-                          <option key={device.id} value={device.id}>
-                            {device.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-
-                  <div
-                    className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1"
-                    aria-live="polite"
-                  >
-                    {forecast ? (
-                      <>
-                        <p className="text-4xl font-bold tabular-nums">
-                          {fmt(forecast.co2_ppm)}{" "}
-                          <span className="text-xl font-medium text-muted">ppm</span>
-                        </p>
-                        <p className="text-base text-muted">
-                          Target {fmtTime(Date.parse(forecast.target_ts))} WIB ·{" "}
-                          {formatGruProfile(forecast.profile)}
-                        </p>
-                      </>
-                    ) : (
-                      <p className="text-base text-muted">
-                        {gruLoading
-                          ? "Memuat prediksi GRU…"
-                          : "Prediksi GRU belum tersedia"}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
+              <p className="mt-4 text-sm text-muted">
+                Pembacaan CO₂ terbaru untuk ruang GD 525.
+              </p>
             </Gauge>
 
             <RecommendationCard rec={data.recommendation} simulated={!isLive} />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <StatTile
-              icon={Thermometer}
-              label="Suhu"
-              value={hasTemp ? fmt1(data.current.tempIn) : "Tidak tersedia"}
-              unit={hasTemp ? "°C" : undefined}
-              hint={hasTemp ? "Suhu di dalam ruangan" : "Sensor suhu tidak mengirim data"}
-              accent="var(--color-high)"
-            />
+          <section aria-labelledby="device-section-title" className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 id="device-section-title" className="text-lg font-semibold">
+                  {isLive
+                    ? `Data perangkat · ${selectedDevice?.name ?? deviceId}`
+                    : "Pembacaan sensor simulasi"}
+                </h2>
 
-            <StatTile
-              icon={Droplets}
-              label="Kelembapan"
-              value={hasHum ? fmt(data.current.humIn) : "Tidak tersedia"}
-              unit={hasHum ? "%" : undefined}
-              hint={hasHum ? "Kelembapan relatif ruangan" : "Sensor kelembapan tidak mengirim data"}
-              accent="#2b7a9b"
-            />
+                {isLive && (
+                  <p className="mt-1 text-sm text-muted">
+                    {reading
+                      ? `Pembacaan terakhir pukul ${fmtTime(reading.t)} WIB`
+                      : "Belum ada pembacaan dari perangkat ini."}
+                  </p>
+                )}
+              </div>
 
-            <StatTile
-              icon={Users}
-              label="Okupansi"
-              value={data.current.occupied ? "Ada orang" : "Kosong"}
-              hint="Terdeteksi sensor gerak (PIR)"
-              accent="var(--color-good)"
-            />
-          </div>
+              {isLive && (
+                <label className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                  Perangkat untuk sensor dan prediksi GRU
+                  <select
+                    value={deviceId}
+                    onChange={(event) => setDeviceId(event.target.value)}
+                    className="min-h-10 rounded-xl border border-line bg-white px-3 py-1.5 text-base text-ink focus-visible:outline-2 focus-visible:outline-ink"
+                  >
+                    {GRU_DEVICES.map((device) => (
+                      <option key={device.id} value={device.id}>
+                        {device.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatTile
+                icon={Wind}
+                label="CO₂ terukur"
+                value={co2 != null ? fmt(co2) : "Tidak tersedia"}
+                unit={co2 != null ? "ppm" : undefined}
+                hint="Konsentrasi CO₂ dari sensor"
+                accent="var(--color-ink)"
+              />
+
+              <StatTile
+                icon={Thermometer}
+                label="Suhu"
+                value={
+                  temperature != null ? fmt1(temperature) : "Tidak tersedia"
+                }
+                unit={temperature != null ? "°C" : undefined}
+                hint="Suhu dari perangkat terpilih"
+                accent="var(--color-high)"
+              />
+
+              <StatTile
+                icon={Droplets}
+                label="Kelembapan"
+                value={humidity != null ? fmt(humidity) : "Tidak tersedia"}
+                unit={humidity != null ? "%" : undefined}
+                hint="Kelembapan relatif dari sensor"
+                accent="#2b7a9b"
+              />
+
+              <StatTile
+                icon={Users}
+                label="Gerakan (PIR)"
+                value={
+                  motion == null
+                    ? "Tidak tersedia"
+                    : motion
+                      ? "Gerakan terdeteksi"
+                      : "Tidak ada gerakan"
+                }
+                hint="Status PIR pada pembacaan terakhir"
+                accent="var(--color-good)"
+              />
+            </div>
+
+            {isLive && (
+              <div
+                className="rounded-2xl border border-line bg-paper p-4"
+                aria-live="polite"
+              >
+                <h3 className="text-base font-semibold">Prediksi GRU t+15</h3>
+
+                {forecast ? (
+                  <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                    <p className="text-3xl font-bold tabular-nums">
+                      {fmt(forecast.co2_ppm)}{" "}
+                      <span className="text-lg font-medium text-muted">
+                        ppm
+                      </span>
+                    </p>
+
+                    <p className="text-sm text-muted">
+                      Target {fmtTime(Date.parse(forecast.target_ts))} WIB ·{" "}
+                      {formatGruProfile(forecast.profile)}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-1 text-sm text-muted">
+                    {gruLoading
+                      ? "Memuat prediksi GRU…"
+                      : "Prediksi GRU belum tersedia untuk perangkat ini."}
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
 
           <GRUSection
             latest={predictions}
@@ -232,14 +302,15 @@ export default function Dashboard() {
           />
 
           <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-            <CO2Chart history={data.history} forecast={data.forecast} />
+            <CO2Chart history={data.history} />
             <EventList events={data.events} />
           </div>
         </div>
       )}
 
       <footer className="mt-12 text-base text-ink/70">
-        Ambang utama 1.000 ppm. Rekomendasi ventilasi bersifat saran, bukan kontrol otomatis.
+        Ambang utama 1.000 ppm. Rekomendasi ventilasi disampaikan melalui
+        dashboard dan indikator LED.
       </footer>
     </main>
   );
