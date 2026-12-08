@@ -18,11 +18,28 @@ def _latest_non_null(db: Database, room_id: str, column: str):
 
 
 def _history(db: Database, room_id: str) -> list[dict]:
+    latest = db.query(
+        """SELECT ts_utc FROM sensor_reading
+           WHERE room_id=? AND co2_ppm IS NOT NULL
+             AND quality_flags NOT LIKE '%suspect%'
+           ORDER BY ts_utc DESC, id DESC LIMIT 1""",
+        (room_id,),
+    )
+    if not latest:
+        return []
+
+    end = latest[0]["ts_utc"]
+    start = _minus_minutes(iso_to_ms(end), HISTORY_MINUTES)
+
     rows = db.query(
         """SELECT ts_utc, co2_ppm FROM sensor_reading
-           WHERE room_id=? AND co2_ppm IS NOT NULL AND quality_flags NOT LIKE '%suspect%'
-           ORDER BY ts_utc DESC, id DESC LIMIT ?""", (room_id, HISTORY_MINUTES))
-    return [{"t": iso_to_ms(r["ts_utc"]), "co2": r["co2_ppm"]} for r in reversed(rows)]
+           WHERE room_id=? AND co2_ppm IS NOT NULL
+             AND quality_flags NOT LIKE '%suspect%'
+             AND ts_utc >= ? AND ts_utc <= ?
+           ORDER BY ts_utc ASC, id ASC""",
+        (room_id, start, end),
+    )
+    return [{"t": iso_to_ms(r["ts_utc"]), "co2": r["co2_ppm"]} for r in rows]
 
 
 def _stored_forecast(db: Database, room_id: str) -> tuple[list[dict], str] | None:
@@ -92,7 +109,7 @@ def build_dashboard(db: Database, s: Settings, predictor: Predictor, room_id: st
             "minutes": rec.minutes,
             "reason": reason_for(rec.action, rec.peak, rec.at15, s.th_high),
         },
-        "events": _events(history, s),
+        "events": _events(history[-360:], s),
     }
 
 

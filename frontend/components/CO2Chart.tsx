@@ -20,8 +20,10 @@ export default function CO2Chart({ history, forecast }: { history: Point[]; fore
   const [range, setRange] = useState(180);
 
   const data = useMemo<Row[]>(() => {
-    const h = history.slice(-range);
-    const last = h[h.length - 1];
+    const last = history[history.length - 1];
+    if (!last) return [];
+    const cutoff = last.t - range * 60_000;
+    const h = history.filter((point) => point.t >= cutoff);
     const rows: Row[] = h.map((p) => ({ t: p.t, actual: p.co2 }));
     rows[rows.length - 1] = { t: last.t, actual: last.co2, forecast: last.co2 };
     forecast.forEach((p) => rows.push({ t: p.t, forecast: p.co2 }));
@@ -58,7 +60,7 @@ export default function CO2Chart({ history, forecast }: { history: Point[]; fore
               </linearGradient>
             </defs>
             <CartesianGrid stroke="var(--color-line)" strokeDasharray="3 4" vertical={false} />
-            <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} tickFormatter={fmtTime}
+            <XAxis dataKey="t" type="number" domain={[nowT - range * 60_000, nowT + 15 * 60_000]} tickFormatter={fmtTime}
               tick={{ fontSize: 12, fill: "#587377" }} tickLine={false} axisLine={false} minTickGap={48} />
             <YAxis domain={[400, yMax]} tick={{ fontSize: 12, fill: "#587377" }} tickLine={false} axisLine={false}
               tickFormatter={(v) => fmt(Number(v))} width={52} />
