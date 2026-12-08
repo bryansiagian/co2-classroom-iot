@@ -15,6 +15,7 @@ export type Dashboard = {
   updatedAt: number; // epoch ms
   current: {
     co2: number;
+    co2DeviceId?: string | null;
     tempIn: number;
     humIn: number;
     tempOut: number;

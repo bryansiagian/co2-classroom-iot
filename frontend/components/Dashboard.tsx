@@ -4,14 +4,14 @@ import { useEffect, useState } from "react";
 import { Droplets, Thermometer, Users, Wind } from "lucide-react";
 import { getDashboard, getGruLatest, isLive } from "@/lib/api";
 import { formatGruProfile, GRU_DEVICES, GRU_REFRESH_MS } from "@/lib/gru";
-import type { Dashboard as Data, GruPrediction } from "@/lib/types";
 import { fmt, fmt1, fmtTime } from "@/lib/status";
+import type { Dashboard as Data, GruPrediction } from "@/lib/types";
+import CO2Chart from "./CO2Chart";
+import EventList from "./EventList";
 import Gauge from "./Gauge";
+import GRUSection from "./GRUSection";
 import RecommendationCard from "./RecommendationCard";
 import StatTile from "./StatTile";
-import CO2Chart from "./CO2Chart";
-import GRUSection from "./GRUSection";
-import EventList from "./EventList";
 
 const REFRESH_MS = 5000;
 
@@ -101,10 +101,13 @@ export default function Dashboard() {
       Number.isFinite(Date.parse(item.target_ts)),
   );
 
+  const co2SourceId = data?.current.co2DeviceId;
+  const co2SourceName =
+    GRU_DEVICES.find((device) => device.id === co2SourceId)?.name ?? co2SourceId;
+
   const selectedDevice = GRU_DEVICES.find((device) => device.id === deviceId);
   const reading = data?.deviceReadings?.[deviceId];
 
-  // Mode langsung memakai data perangkat terpilih. Mode simulasi memakai data contoh.
   const co2 = isLive ? reading?.co2 : data?.current.co2;
   const temperature = isLive ? reading?.tempIn : data?.current.tempIn;
   const humidity = isLive ? reading?.humIn : data?.current.humIn;
@@ -146,25 +149,19 @@ export default function Dashboard() {
 
       {error && (
         <p role="alert" className="mt-5 rounded-2xl bg-[#f6d9d1] p-4 text-base">
-          {error}. Periksa apakah backend berjalan dan NEXT_PUBLIC_API_URL
-          benar.
+          {error}. Periksa apakah backend berjalan dan NEXT_PUBLIC_API_URL benar.
         </p>
       )}
 
       {!error && stale && (
-        <p
-          role="status"
-          className="mt-5 rounded-2xl bg-[#fbeccb] p-4 text-base"
-        >
+        <p role="status" className="mt-5 rounded-2xl bg-[#fbeccb] p-4 text-base">
           Data ruang terakhir diperbarui lebih dari 1 menit lalu. Nilai yang
           tampil mungkin sudah tidak terkini.
         </p>
       )}
 
       {!data ? (
-        <p className="mt-16 text-center text-lg text-muted">
-          Memuat data sensor…
-        </p>
+        <p className="mt-16 text-center text-lg text-muted">Memuat data sensor…</p>
       ) : (
         <div className="mt-8 space-y-6">
           <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
@@ -175,7 +172,11 @@ export default function Dashboard() {
               }
             >
               <p className="mt-4 text-sm text-muted">
-                Pembacaan CO₂ terbaru untuk ruang GD 525.
+                {!isLive
+                  ? "Pembacaan CO₂ simulasi untuk ruang GD 525."
+                  : co2SourceName
+                    ? `Sumber: ${co2SourceName} · ${fmtTime(data.updatedAt)} WIB`
+                    : "Sumber perangkat belum tersedia."}
               </p>
             </Gauge>
 
@@ -231,11 +232,9 @@ export default function Dashboard() {
               <StatTile
                 icon={Thermometer}
                 label="Suhu"
-                value={
-                  temperature != null ? fmt1(temperature) : "Tidak tersedia"
-                }
+                value={temperature != null ? fmt1(temperature) : "Tidak tersedia"}
                 unit={temperature != null ? "°C" : undefined}
-                hint="Suhu dari perangkat terpilih"
+                hint={isLive ? "Suhu dari perangkat terpilih" : "Suhu simulasi"}
                 accent="var(--color-high)"
               />
 
@@ -274,9 +273,7 @@ export default function Dashboard() {
                   <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
                     <p className="text-3xl font-bold tabular-nums">
                       {fmt(forecast.co2_ppm)}{" "}
-                      <span className="text-lg font-medium text-muted">
-                        ppm
-                      </span>
+                      <span className="text-lg font-medium text-muted">ppm</span>
                     </p>
 
                     <p className="text-sm text-muted">
